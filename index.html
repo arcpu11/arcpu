@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>arcpu labs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --border: #1e1e2e;
+      --accent: #7fff6e;
+      --accent2: #6ec8ff;
+      --accent3: #ff6eb4;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --card: #13131d;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      position: fixed;
+      width: 12px; height: 12px;
+      background: var(--accent);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease, width 0.2s, height 0.2s, background 0.2s;
+      mix-blend-mode: difference;
+    }
+    .cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1px solid var(--accent);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease, border-color 0.2s;
+      opacity: 0.5;
+    }
+
+    /* Grid noise overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(127,255,110,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(127,255,110,0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Scanlines */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.08) 2px,
+        rgba(0,0,0,0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 2;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 1.25rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(127,255,110,0.06);
+      background: rgba(10,10,15,0.7);
+    }
+
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      text-decoration: none;
+    }
+
+    .nav-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(127,255,110,0.4); }
+      50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(127,255,110,0); }
+    }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-top: 6rem;
+      padding-bottom: 4rem;
+    }
+
+    .hero-tag {
+      font-size: 0.7rem;
+      letter-spacing: 0.25em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.2s forwards;
+    }
+
+    .hero-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(3.5rem, 10vw, 6.5rem);
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.3rem;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.35s forwards;
+    }
+
+    .hero-name span {
+      color: var(--accent);
+      position: relative;
+      display: inline-block;
+    }
+
+    .hero-name span::after {
+      content: '';
+      position: absolute;
+      bottom: 0.05em;
+      left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      animation: lineIn 0.5s 1s forwards;
+    }
+
+    @keyframes lineIn {
+      to { transform: scaleX(1); }
+    }
+
+    .hero-sub {
+      font-size: clamp(1rem, 3vw, 1.35rem);
+      color: var(--muted);
+      margin-bottom: 2.5rem;
+      letter-spacing: 0.05em;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.5s forwards;
+    }
+
+    .hero-desc {
+      max-width: 520px;
+      font-size: 0.85rem;
+      line-height: 1.9;
+      color: #9999b0;
+      margin-bottom: 3rem;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.65s forwards;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.8s forwards;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-decoration: none;
+      border-radius: 2px;
+      transition: all 0.2s;
+      cursor: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0a0a0f;
+      font-weight: 700;
+      border: 2px solid var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: transparent;
+      color: var(--accent);
+      box-shadow: 0 0 20px rgba(127,255,110,0.3);
+    }
+
+    .btn-outline {
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent2);
+      color: var(--accent2);
+      box-shadow: 0 0 15px rgba(110,200,255,0.15);
+    }
+
+    /* SECTIONS */
+    section {
+      padding: 5rem 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+      max-width: 200px;
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      letter-spacing: -0.02em;
+      margin-bottom: 3rem;
+      line-height: 1.1;
+    }
+
+    /* PROJECTS */
+    .projects-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+
+    .project-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 2rem;
+      border-radius: 4px;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+      cursor: none;
+    }
+
+    .project-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px; height: 0;
+      background: var(--accent);
+      transition: height 0.3s;
+    }
+
+    .project-card:hover::before { height: 100%; }
+
+    .project-card:hover {
+      border-color: rgba(127,255,110,0.2);
+      transform: translateX(4px);
+    }
+
+    .project-num {
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      margin-bottom: 0.8rem;
+    }
+
+    .project-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.2rem;
+      margin-bottom: 0.6rem;
+      color: var(--text);
+    }
+
+    .project-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.8;
+      margin-bottom: 1.2rem;
+    }
+
+    .project-tags {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 0.65rem;
+      padding: 0.25rem 0.6rem;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      border-radius: 2px;
+    }
+
+    .tag.green { border-color: rgba(127,255,110,0.3); color: var(--accent); }
+    .tag.blue { border-color: rgba(110,200,255,0.3); color: var(--accent2); }
+    .tag.pink { border-color: rgba(255,110,180,0.3); color: var(--accent3); }
+
+    /* SKILLS */
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .skill-item {
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--border);
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      text-align: center;
+      transition: all 0.2s;
+      cursor: none;
+    }
+
+    .skill-item:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(127,255,110,0.04);
+    }
+
+    /* SUPPORT / SAWERIA */
+    .support-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 2.5rem;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+      flex-wrap: wrap;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .support-box::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 80% 50%, rgba(255,110,180,0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .support-text h3 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.3rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .support-text p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .btn-saweria {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.85rem 1.8rem;
+      background: linear-gradient(135deg, #ff6eb4, #ff8e6e);
+      color: #fff;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      border-radius: 2px;
+      text-decoration: none;
+      transition: all 0.25s;
+      cursor: none;
+      white-space: nowrap;
+      border: 2px solid transparent;
+    }
+
+    .btn-saweria:hover {
+      background: transparent;
+      border-color: var(--accent3);
+      color: var(--accent3);
+      box-shadow: 0 0 25px rgba(255,110,180,0.25);
+    }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .footer-copy {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .footer-copy span { color: var(--accent); }
+
+    .social-links {
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    .social-links a {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: 0.1em;
+      transition: color 0.2s;
+      cursor: none;
+    }
+
+    .social-links a:hover { color: var(--accent); }
+
+    /* Glow background blob */
+    .glow-orb {
+      position: fixed;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(127,255,110,0.04) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      top: -200px;
+      right: -200px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* TERMINAL BLINK */
+    .blink {
+      animation: blink 1s step-end infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    @media (max-width: 600px) {
+      nav { padding: 1rem 1.25rem; }
+      .wrapper { padding: 0 1.25rem; }
+      .support-box { flex-direction: column; }
+      footer { flex-direction: column; align-items: flex-start; }
+      .hero-actions { flex-direction: column; }
+      .btn { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+  <div class="glow-orb"></div>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="nav-logo">arcpu.labs</a>
+    <div class="nav-status">
+      <div class="status-dot"></div>
+      available for work
+    </div>
+  </nav>
+
+  <main class="wrapper">
+
+    <!-- HERO -->
+    <section class="hero">
+      <p class="hero-tag">// personal profile &amp; portfolio</p>
+      <h1 class="hero-name">
+        <span>arcpu</span><br>
+        labs
+      </h1>
+      <p class="hero-sub">Builder · Tinkerer · Lab Rat</p>
+      <p class="hero-desc">
+        Selamat datang di lab saya — tempat eksperimen kecil bertemu
+        ide-ide besar. Saya senang membangun hal-hal yang berguna,
+        memecahkan masalah nyata, dan terus belajar tanpa henti.<span class="blink">_</span>
+      </p>
+      <div class="hero-actions">
+        <a href="https://saweria.co/arcpu" target="_blank" rel="noopener" class="btn btn-primary">
+          ☕ Support di Saweria
+        </a>
+        <a href="#projects" class="btn btn-outline">
+          → lihat proyek
+        </a>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about">
+      <p class="section-label">01 — tentang</p>
+      <h2 class="section-title">Siapa saya?</h2>
+      <p style="font-size:0.85rem;line-height:2;color:#9999b0;max-width:580px;">
+        Saya adalah seseorang yang percaya bahwa teknologi seharusnya
+        bisa diakses semua orang. Di <strong style="color:var(--text)">arcpu labs</strong>,
+        saya mendokumentasikan proses belajar, eksperimen, dan hal-hal
+        yang saya bangun — dari proyek kecil sampai yang (kadang) tidak jadi.
+        Kalau karya ini bermanfaat buatmu, kamu bisa mendukung saya lewat Saweria.
+      </p>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects">
+      <p class="section-label">02 — proyek</p>
+      <h2 class="section-title">Yang sedang<br>dibangun.</h2>
+
+      <div class="projects-grid">
+        <div class="project-card">
+          <p class="project-num">01</p>
+          <h3 class="project-name">arcpu labs</h3>
+          <p class="project-desc">
+            Lab pribadi untuk eksperimen teknologi, catatan belajar,
+            dan proyek open-source kecil-kecilan.
+          </p>
+          <div class="project-tags">
+            <span class="tag green">open-source</span>
+            <span class="tag blue">experiments</span>
+          </div>
+        </div>
+
+        <div class="project-card">
+          <p class="project-num">02</p>
+          <h3 class="project-name">Proyek & Eksperimen</h3>
+          <p class="project-desc">
+            Berbagai proyek yang lahir dari rasa penasaran — 
+            mulai dari skrip otomatisasi, tools sederhana, hingga
+            prototipe yang belum sempurna tapi penuh pelajaran.
+          </p>
+          <div class="project-tags">
+            <span class="tag pink">WIP</span>
+            <span class="tag">tools</span>
+          </div>
+        </div>
+
+        <div class="project-card">
+          <p class="project-num">03</p>
+          <h3 class="project-name">Catatan & Dokumentasi</h3>
+          <p class="project-desc">
+            Tulisan dan catatan dari proses belajar — karena menulis
+            adalah cara terbaik saya untuk benar-benar memahami sesuatu.
+          </p>
+          <div class="project-tags">
+            <span class="tag blue">docs</span>
+            <span class="tag green">learning</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS -->
+    <section id="skills">
+      <p class="section-label">03 — kemampuan</p>
+      <h2 class="section-title">Stack &amp;<br>toolbox.</h2>
+      <div class="skills-grid">
+        <div class="skill-item">HTML / CSS</div>
+        <div class="skill-item">JavaScript</div>
+        <div class="skill-item">Python</div>
+        <div class="skill-item">Linux</div>
+        <div class="skill-item">Git</div>
+        <div class="skill-item">Bash</div>
+        <div class="skill-item">Raspberry Pi</div>
+        <div class="skill-item">Networking</div>
+        <div class="skill-item">Arduino</div>
+        <div class="skill-item">Self-hosting</div>
+        <div class="skill-item">Open Source</div>
+        <div class="skill-item">Tinkering</div>
+      </div>
+    </section>
+
+    <!-- SUPPORT -->
+    <section id="support">
+      <p class="section-label">04 — dukung</p>
+      <div class="support-box">
+        <div class="support-text">
+          <h3>Traktir saya kopi ☕</h3>
+          <p>
+            Kalau konten atau karya saya membantu, dukung saya lewat
+            Saweria agar lab ini terus aktif dan eksperimen terus berjalan.
+          </p>
+        </div>
+        <a href="https://saweria.co/arcpu" target="_blank" rel="noopener" class="btn-saweria">
+          ♥ saweria.co/arcpu
+        </a>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <p class="footer-copy">
+        &copy; 2025 <span>arcpu labs</span> — built with curiosity
+      </p>
+      <nav class="social-links">
+        <a href="https://saweria.co/arcpu" target="_blank" rel="noopener">saweria</a>
+        <a href="https://github.com/" target="_blank" rel="noopener">github</a>
+      </nav>
+    </footer>
+
+  </main>
+
+  <script>
+    // Custom cursor
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      cursor.style.left = mx + 'px';
+      cursor.style.top = my + 'px';
+    });
+
+    function animateRing() {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px';
+      ring.style.top = ry + 'px';
+      requestAnimationFrame(animateRing);
+    }
+    animateRing();
+
+    // Hover effects on links/buttons
+    document.querySelectorAll('a, button, .project-card, .skill-item').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursor.style.width = '20px';
+        cursor.style.height = '20px';
+        ring.style.borderColor = 'var(--accent2)';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursor.style.width = '12px';
+        cursor.style.height = '12px';
+        ring.style.borderColor = 'var(--accent)';
+      });
+    });
+
+    // Intersection observer for section reveals
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.style.opacity = '1';
+          e.target.style.transform = 'translateY(0)';
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('section:not(.hero)').forEach(s => {
+      s.style.opacity = '0';
+      s.style.transform = 'translateY(30px)';
+      s.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+      observer.observe(s);
+    });
+  </script>
+</body>
+</html>
